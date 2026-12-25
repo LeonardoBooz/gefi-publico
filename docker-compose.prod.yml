@@ -1,0 +1,109 @@
+# Produção: Postgres + API + nginx (TLS) + renovação automática do certificado.
+#
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Antes da PRIMEIRA subida, rode deploy/tls-inicial.sh: o nginx não sobe na
+# porta 443 sem um certificado em disco, e o Let's Encrypt não emite o
+# certificado sem o nginx respondendo na porta 80. O script quebra esse
+# círculo com um certificado temporário.
+
+name: gefi-prod
+
+services:
+  db:
+    image: postgres:16
+    container_name: gefi_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - gefi_postgres_data:/var/lib/postgresql/data
+    # Sem `ports`: o banco não é publicado no host. Quem fala com ele é a
+    # API, pela rede interna do compose.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    # No CD as imagens chegam prontas do GitHub Actions (docker load) e a
+    # VPS sobe com --no-build; o `build` fica para quem subir a partir do
+    # código-fonte.
+    image: gefi-api:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gefi_api
+    restart: unless-stopped
+    env_file: .env
+    # Fotos de perfil e relatos de problema. Sem o volume, cada deploy
+    # recriaria o contêiner e apagaria tudo.
+    volumes:
+      - gefi_var:/app/var
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      # Em produção isto é inegociável: sem `Secure`, a sessão trafega em
+      # claro e o prefixo `__Host-` do cookie deixa de valer.
+      COOKIE_SECURE: "1"
+      APP_BASE_URL: https://${DOMINIO}
+      ORIGENS_PERMITIDAS: https://${DOMINIO}
+    # Sem `ports`: a API só é alcançável pela rede do compose. É essa
+    # ausência que torna seguro o --forwarded-allow-ips='*' do Dockerfile.
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/saude', timeout=5).status == 200 else 1)\""]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  web:
+    image: gefi-web:latest
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    container_name: gefi_nginx
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - gefi_certbot_conf:/etc/letsencrypt:ro
+      - gefi_certbot_www:/var/www/certbot:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    # Recarrega de tempos em tempos para pegar o certificado renovado sem
+    # derrubar conexão: o certbot troca o arquivo, o nginx só relê.
+    command: >
+      sh -c "while :; do sleep 6h & wait $${!}; nginx -s reload; done &
+             /docker-entrypoint.sh nginx -g 'daemon off;'"
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: gefi_certbot
+    restart: unless-stopped
+    volumes:
+      - gefi_certbot_conf:/etc/letsencrypt
+      - gefi_certbot_www:/var/www/certbot
+    # `renew` não faz nada enquanto faltar mais de 30 dias para vencer, então
+    # rodar de 12 em 12 horas é barato e cobre o caso de a máquina ficar
+    # desligada num dos ciclos.
+    entrypoint: >
+      sh -c "trap exit TERM; while :; do certbot renew --webroot
+             --webroot-path=/var/www/certbot --quiet;
+             sleep 12h & wait $${!}; done"
+
+volumes:
+  gefi_postgres_data:
+  gefi_var:
+  gefi_certbot_conf:
+  gefi_certbot_www:

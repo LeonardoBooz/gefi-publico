@@ -1,0 +1,34 @@
+# nginx servindo o SPA já compilado e repassando /api para a API.
+#
+# O build do frontend acontece aqui dentro para que a imagem não dependa de
+# um `dist/` gerado na máquina de quem faz o deploy.
+
+FROM node:22-slim AS construcao
+
+WORKDIR /frontend
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+
+# O `schema.d.ts` é derivado do OpenAPI e não é versionado. Sem ele o
+# `tsc` falha com um erro de módulo não encontrado, que não diz o que
+# fazer — daí a checagem explícita.
+RUN test -f src/api/schema.d.ts || { \
+        echo "ERRO: frontend/src/api/schema.d.ts nao existe."; \
+        echo "Rode deploy/tipos-api.sh antes de construir a imagem."; \
+        exit 1; \
+    }
+
+RUN npm run build
+
+
+FROM nginx:1.29-alpine
+
+# `envsubst` já vem na imagem: o entrypoint do nginx expande as variáveis
+# dos arquivos em templates/ e escreve o resultado em conf.d/.
+COPY --from=construcao /frontend/dist/ /usr/share/nginx/html/
+COPY deploy/nginx/app.conf.template /etc/nginx/templates/app.conf.template
+
+EXPOSE 80 443

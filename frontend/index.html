@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Gefi — Gestor Financeiro</title>
+    <meta
+      name="description"
+      content="Organize hoje. Construa o seu amanhã."
+    />
+
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/marca/gefi-96.png" />
+    <link rel="apple-touch-icon" href="/marca/gefi-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Nome sob o ícone quando instalado no iPhone (o iOS ignora o manifest aqui). -->
+    <meta name="apple-mobile-web-app-title" content="Gefi" />
+
+    <!-- Pinta a barra do navegador com a cor do tema. Os dois valores
+         acompanham os tokens de `estilos.css`. -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f4f6fa"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#0a1324"
+    />
+
+    <!-- Evita o clarão branco antes do React montar: o tema salvo é
+         aplicado no <html> antes de qualquer pintura. A mesma decisão de
+         `tema.ts`, repetida aqui porque precisa rodar antes do bundle. -->
+    <script>
+      try {
+        var salvo = localStorage.getItem("gefi.tema");
+        document.documentElement.dataset.tema =
+          salvo === "claro" || salvo === "escuro"
+            ? salvo
+            : window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "escuro"
+              : "claro";
+      } catch (e) {
+        document.documentElement.dataset.tema = "claro";
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

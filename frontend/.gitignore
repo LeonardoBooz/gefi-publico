@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vite/
+*.local
+
+# Gerado por `npm run tipos:api` a partir do OpenAPI da API.
+src/api/schema.d.ts

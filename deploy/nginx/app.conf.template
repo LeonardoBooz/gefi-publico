@@ -1,0 +1,193 @@
+# SPA e API na MESMA ORIGEM.
+#
+# É o que torna o CORS desnecessário: o navegador não vê duas origens, não
+# dispara preflight, e o cookie de sessão viaja sem `SameSite=None`. É o
+# mesmo arranjo que o proxy do Vite simula em desenvolvimento, então o
+# código do frontend é idêntico nos dois ambientes.
+#
+# ${DOMINIO} é expandido pelo entrypoint do nginx (envsubst).
+
+# ---------------------------------------------------------------- HTTP --
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMINIO};
+
+    # O desafio do Let's Encrypt (HTTP-01) precisa responder em texto puro
+    # na porta 80. É a única coisa que não é redirecionada.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# --------------------------------------------------------------- HTTPS --
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMINIO};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMINIO}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMINIO}/privkey.pem;
+
+    # TLS 1.3 (RFC 8446) com 1.2 como piso. Abaixo disso não descemos:
+    # 1.0 e 1.1 estão formalmente depreciados pela RFC 8996.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_session_cache shared:TLS:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Grampeamento OCSP: o navegador confere a revogação sem uma ida extra
+    # à CA.
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    ssl_trusted_certificate /etc/letsencrypt/live/${DOMINIO}/chain.pem;
+    resolver 127.0.0.11 valid=60s;
+    resolver_timeout 5s;
+
+    # Não anunciar a versão do nginx nas respostas e nas páginas de erro.
+    server_tokens off;
+
+    # Corpo grande não tem uso nesta API; o teto corta upload abusivo antes
+    # de chegar ao Python.
+    client_max_body_size 1m;
+
+    # ------------------------------------------------------------- API --
+    # A barra final em `proxy_pass` remove o prefixo /api/, exatamente como
+    # o `rewrite` do proxy do Vite faz em desenvolvimento.
+    location /api/ {
+        proxy_pass http://api:8000/;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        # É daqui que sai o request.client do uvicorn, e é dele que o
+        # limite por IP depende para não contar todo mundo no mesmo balde.
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+
+        # Nenhum add_header aqui de propósito: a aplicação já emite CSP,
+        # HSTS, nosniff, Referrer-Policy e o Cache-Control das respostas de
+        # autenticação. Repetir aqui produziria cabeçalhos duplicados — e,
+        # pior, um `add_header` neste bloco apagaria os herdados.
+
+        proxy_connect_timeout 5s;
+        proxy_read_timeout   60s;
+    }
+
+    # Saúde é para o compose e para o monitoramento, não para a internet.
+    location = /api/saude {
+        return 404;
+    }
+
+    # Único endpoint que recebe corpo grande: o relato de problema leva uma
+    # captura de tela em base64. O teto de 1m do servidor a cortaria com 413
+    # antes de o Python ver qualquer coisa. Fica só aqui, e não no servidor
+    # inteiro, para que o resto da API continue com o teto apertado.
+    location = /api/reportes/ {
+        client_max_body_size 8m;
+
+        proxy_pass http://api:8000/reportes/;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+
+        proxy_connect_timeout 5s;
+        proxy_read_timeout   60s;
+    }
+
+    # Sugestão com áudio: até 2 MB de áudio viram ~2,7 MB em base64. Mesmo
+    # raciocínio do relato de problema acima — a exceção fica só aqui.
+    location = /api/sugestoes/ {
+        client_max_body_size 4m;
+
+        proxy_pass http://api:8000/sugestoes/;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+
+        proxy_connect_timeout 5s;
+        proxy_read_timeout   60s;
+    }
+
+    # Extrato de exemplo: até 2 MB de arquivo viram ~2,7 MB em base64.
+    location = /api/extratos-modelo {
+        client_max_body_size 4m;
+
+        proxy_pass http://api:8000/extratos-modelo;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host  $host;
+
+        proxy_connect_timeout 5s;
+        proxy_read_timeout   60s;
+    }
+
+    # ------------------------------------------------------------- SPA --
+    location / {
+        root /usr/share/nginx/html;
+        # Rotas do React Router não existem em disco: caem no index.html.
+        try_files $uri $uri/ /index.html;
+
+        # Estes valem só para o conteúdo estático; o que vem da API traz os
+        # seus próprios. `always` para saírem inclusive nas páginas de erro.
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Frame-Options "DENY" always;
+    }
+
+    # O index.html não pode ser cacheado: é ele que aponta para os assets
+    # com hash no nome, e um index velho pediria arquivos que não existem
+    # mais depois de um deploy.
+    location = /index.html {
+        root /usr/share/nginx/html;
+        add_header Cache-Control "no-cache" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Frame-Options "DENY" always;
+    }
+
+    # PWA: o service worker e o manifest sem cache, pelo mesmo motivo do
+    # index.html — são eles que descobrem a versão nova. Um sw.js guardado
+    # pelo navegador prenderia todo mundo na versão antiga.
+    location ~ ^/(sw\.js|push-sw\.js|manifest\.webmanifest)$ {
+        root /usr/share/nginx/html;
+        types {
+            application/javascript js;
+            application/manifest+json webmanifest;
+        }
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # Assets têm hash no nome: mudou o conteúdo, mudou a URL. Podem ser
+    # guardados para sempre.
+    location /assets/ {
+        root /usr/share/nginx/html;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+}

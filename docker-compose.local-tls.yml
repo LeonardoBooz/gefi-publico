@@ -1,0 +1,84 @@
+# TLS local com certificado autoassinado, SEM Let's Encrypt.
+#
+# Para que serve: o caminho `Secure` + prefixo `__Host-` do cookie só
+# existe sobre HTTPS. O fluxo normal de desenvolvimento (Vite + uvicorn em
+# http, COOKIE_SECURE=0) não exercita isso, então um erro nessa parte só
+# apareceria em produção. Aqui dá para conferir antes.
+#
+# NÃO é o fluxo de desenvolvimento do dia a dia: não tem hot reload, exige
+# rebuild a cada mudança, e o navegador vai reclamar do certificado (é
+# autoassinado — aceite a exceção). Para programar, continue com
+# `npm run dev` + uvicorn, como descrito no IMPLANTACAO.md.
+#
+#   deploy/tls-local.sh                                  # uma vez
+#   docker compose -f docker-compose.local-tls.yml up -d --build
+#   https://localhost
+
+# Projeto proprio: nao encosta no stack de desenvolvimento.
+name: gefi-tls
+
+services:
+  db:
+    image: postgres:16
+    container_name: gefi_postgres_tls
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gefi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gefi}
+      POSTGRES_DB: ${POSTGRES_DB:-gefi}
+    volumes:
+      - gefi_tls_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gefi}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gefi_api_tls
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-gefi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gefi}
+      POSTGRES_DB: ${POSTGRES_DB:-gefi}
+      # O ponto do exercício: cookie com Secure e prefixo __Host-.
+      COOKIE_SECURE: "1"
+      APP_BASE_URL: https://localhost
+      ORIGENS_PERMITIDAS: https://localhost
+      SEED_HABILITADO: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/saude', timeout=5).status == 200 else 1)\""]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    container_name: gefi_nginx_tls
+    # Mesma imagem e mesmo template da produção — é justamente isso que faz
+    # o exercício valer: o que se testa aqui é a configuração real.
+    environment:
+      DOMINIO: localhost
+    ports:
+      - "8443:443"
+      - "8080:80"
+    volumes:
+      - gefi_tls_certs:/etc/letsencrypt:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  gefi_tls_postgres:
+  gefi_tls_certs:
+    # Preenchido por deploy/tls-local.sh.
+    name: gefi_tls_certs

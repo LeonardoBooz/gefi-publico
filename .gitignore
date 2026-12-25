@@ -1,0 +1,45 @@
+# Segredos. O .env tem senha do Postgres, senha do seed e credencial do
+# Google — nunca entra no repositório. O modelo fica em .env.exemplo.
+.env
+.env.*
+!.env.exemplo
+
+# Dependências instaladas
+venv/
+frontend/node_modules/
+
+# Resultado de build
+frontend/dist/
+# Cache incremental do tsc: muda a cada compilação e não diz nada a
+# ninguém, mas suja o diff de todo commit.
+frontend/tsconfig.tsbuildinfo
+
+# Gerado a partir do OpenAPI por `deploy/tipos-api.sh`; derivado, não fonte.
+frontend/src/api/schema.d.ts
+
+# Estado local: logs de e-mail simulado, fotos de perfil, capturas do
+# Selenium, relatos de problema. Tudo é dado de execução, não de projeto.
+var/
+
+# Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+frontend/.vite/
+
+# Restos de sessão de depuração
+c.json
+*.log
+
+# Certificados locais gerados por deploy/tls-local.sh
+deploy/certs/
+*.pem
+*.key
+
+# Editores e sistema operacional
+.DS_Store
+*.swp
+.idea/
+.vscode/

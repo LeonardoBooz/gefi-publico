@@ -1,0 +1,491 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* ---------------------------------------------------------------------
+   TOKENS SEMÂNTICOS
+   ---------------------------------------------------------------------
+   Nomeados pelo PAPEL, nunca pela cor. `superficie` em vez de `branco`,
+   `perigo` em vez de `vermelho`. É o que permite o modo escuro ser uma
+   experiência própria em vez de uma inversão de cores.
+
+   Claro e escuro definem os MESMOS nomes com valores diferentes; o resto
+   do código nunca sabe em qual modo está.
+   --------------------------------------------------------------------- */
+
+:root {
+  /* Paleta tirada do próprio Gefi (resource/): o marinho do moletom e a
+     folha verde do peito. Fundo neutro levemente frio, para o mascote e
+     os gráficos assentarem sem puxar para o bege. */
+  --gefi-fundo: #f4f6fa;
+  --gefi-fundo-sutil: #eceff5;
+
+  --gefi-superficie: #ffffff;
+  --gefi-superficie-sutil: #f8f9fc;
+  --gefi-superficie-alta: #ffffff;
+
+  /* Grafite azulado, não preto: menos contraste agressivo em leitura longa. */
+  --gefi-conteudo: #1c2536;
+  --gefi-conteudo-sutil: #536078;
+  --gefi-conteudo-fraco: #8790a3;
+
+  --gefi-borda: #e1e6ef;
+  --gefi-borda-forte: #ccd4e1;
+
+  /* O marinho do moletom do Gefi. */
+  --gefi-marca: #1b2e4b;
+  --gefi-marca-forte: #12213a;
+  --gefi-marca-fraca: #e8edf6;
+  --gefi-marca-conteudo: #ffffff;
+
+  /* Azul de interface, para destaque e seleção. */
+  --gefi-realce: #3f73c8;
+  --gefi-realce-fraco: #e7eefa;
+
+  /* A folha do peito do Gefi: destaque da MARCA (selos, detalhes, o
+     sublinhado do título). Não substitui o verde semântico de sucesso. */
+  --gefi-folha: #4f9a47;
+  --gefi-folha-viva: #7ed957;
+  --gefi-folha-fraca: #e8f4e4;
+
+  /* Verde é SEMÂNTICO: comunica evolução. Da mesma família da folha. */
+  --gefi-sucesso: #4a8a43;
+  --gefi-sucesso-fraco: #e7f2e4;
+
+  --gefi-alerta: #b07c2f;
+  --gefi-alerta-fraco: #faf1e2;
+
+  --gefi-perigo: #b3463f;
+  --gefi-perigo-fraco: #fbeceb;
+  /* Séries dos gráficos (painel anual). Validadas para daltonismo com a
+     skill de dataviz; o laranja fica abaixo de 3:1 no claro, por isso o
+     painel tem rótulos e a tabela mês a mês. */
+  --gefi-serie-entrada: #257de0;
+  --gefi-serie-saida: #f47230;
+
+  --gefi-sombra: 0 1px 2px rgb(27 46 75 / 0.05),
+    0 2px 8px rgb(27 46 75 / 0.05);
+  --gefi-sombra-alta: 0 2px 4px rgb(27 46 75 / 0.06),
+    0 12px 32px rgb(27 46 75 / 0.10);
+}
+
+/* Escuro: o marinho profundo do fundo do ícone, nunca preto puro. Preto
+   puro com texto claro cansa a vista e apaga a identidade da marca. */
+:root[data-tema="escuro"] {
+  --gefi-fundo: #0a1324;
+  --gefi-fundo-sutil: #081020;
+
+  --gefi-superficie: #101c31;
+  --gefi-superficie-sutil: #0d182b;
+  --gefi-superficie-alta: #15233b;
+
+  --gefi-conteudo: #e7ecf5;
+  --gefi-conteudo-sutil: #a2aec4;
+  --gefi-conteudo-fraco: #6c7a93;
+
+  --gefi-borda: #1d2b44;
+  --gefi-borda-forte: #2b3b58;
+
+  /* No escuro a marca clareia: o marinho sumiria contra o fundo. */
+  --gefi-marca: #8db4f0;
+  --gefi-marca-forte: #a9c7f5;
+  --gefi-marca-fraca: #16264a;
+  --gefi-marca-conteudo: #0a1324;
+
+  --gefi-realce: #8db4f0;
+  --gefi-realce-fraco: #16264a;
+
+  --gefi-folha: #8fd46a;
+  --gefi-folha-viva: #95e86d;
+  --gefi-folha-fraca: #142c1f;
+
+  --gefi-sucesso: #86c46f;
+  --gefi-sucesso-fraco: #13261a;
+
+  --gefi-alerta: #d3a05c;
+  --gefi-alerta-fraco: #2a2116;
+
+  --gefi-perigo: #dd7b73;
+  --gefi-perigo-fraco: #2a1918;
+  --gefi-serie-entrada: #338ced;
+  --gefi-serie-saida: #e76624;
+
+  --gefi-sombra: 0 1px 2px rgb(0 4 14 / 0.35), 0 2px 8px rgb(0 4 14 / 0.25);
+  --gefi-sombra-alta: 0 2px 4px rgb(0 4 14 / 0.4),
+    0 12px 32px rgb(0 4 14 / 0.4);
+}
+
+/* `inline` porque os valores apontam para outras custom properties: é o
+   que faz a troca de tema valer em tempo de execução, sem recompilar. */
+@theme inline {
+  --color-fundo: var(--gefi-fundo);
+  --color-fundo-sutil: var(--gefi-fundo-sutil);
+  --color-superficie: var(--gefi-superficie);
+  --color-superficie-sutil: var(--gefi-superficie-sutil);
+  --color-superficie-alta: var(--gefi-superficie-alta);
+
+  --color-conteudo: var(--gefi-conteudo);
+  --color-conteudo-sutil: var(--gefi-conteudo-sutil);
+  --color-conteudo-fraco: var(--gefi-conteudo-fraco);
+
+  --color-borda: var(--gefi-borda);
+  --color-borda-forte: var(--gefi-borda-forte);
+
+  --color-marca: var(--gefi-marca);
+  --color-marca-forte: var(--gefi-marca-forte);
+  --color-marca-fraca: var(--gefi-marca-fraca);
+  --color-marca-conteudo: var(--gefi-marca-conteudo);
+
+  --color-realce: var(--gefi-realce);
+  --color-realce-fraco: var(--gefi-realce-fraco);
+
+  --color-folha: var(--gefi-folha);
+  --color-folha-viva: var(--gefi-folha-viva);
+  --color-folha-fraca: var(--gefi-folha-fraca);
+
+  --color-sucesso: var(--gefi-sucesso);
+  --color-sucesso-fraco: var(--gefi-sucesso-fraco);
+  --color-alerta: var(--gefi-alerta);
+  --color-alerta-fraco: var(--gefi-alerta-fraco);
+  --color-perigo: var(--gefi-perigo);
+  --color-perigo-fraco: var(--gefi-perigo-fraco);
+  --color-serie-entrada: var(--gefi-serie-entrada);
+  --color-serie-saida: var(--gefi-serie-saida);
+
+  /* Plus Jakarta Sans: geométrica e amigável, como o mascote, com
+     números bons de ler em tabela. Self-hosted via @fontsource (a CSP é
+     `default-src 'self'` e bloquearia o Google Fonts). */
+  --font-sans:
+    "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Formas suaves, não geométricas duras. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-cartao: var(--gefi-sombra);
+  --shadow-flutuante: var(--gefi-sombra-alta);
+}
+
+/* Variante para estilizar diferente no escuro quando o token não basta. */
+@custom-variant escuro (&:where([data-tema="escuro"], [data-tema="escuro"] *));
+
+@layer base {
+  html {
+    /* Impede o "flash" de tema errado e ajusta scrollbar/controles nativos. */
+    color-scheme: light;
+  }
+
+  html[data-tema="escuro"] {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-fundo text-conteudo font-sans antialiased;
+  }
+
+  /* Foco visível e consistente. Nunca remover: é o único caminho de quem
+     navega por teclado. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-realce;
+  }
+
+  /* Respeita quem pediu menos movimento no sistema operacional. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Números tabulares em valores monetários: as colunas alinham e o dígito
+   não "pula" quando o saldo muda. */
+@utility numerico {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* --- Animações dos ícones de categoria (src/categorias/IconesCategoria.tsx) ---
+   Cada ícone tem a sua. `.animando` toca duas vezes; `.continuo` repete
+   enquanto a classe estiver lá (o cartão do modo Categorizar). */
+.ic * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ic.animando * {
+  animation-duration: 0.9s;
+  animation-iteration-count: 2;
+  animation-timing-function: ease-in-out;
+}
+.ic.animando.continuo * {
+  animation-iteration-count: infinite;
+}
+
+@keyframes ic-balancar { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-14deg) } 75% { transform: rotate(14deg) } }
+@keyframes ic-pulo { 0%, 100% { transform: translateY(0) } 40% { transform: translateY(-3px) } 60% { transform: translateY(0) } 75% { transform: translateY(-1px) } }
+@keyframes ic-andar { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(3px) } }
+@keyframes ic-girar { to { transform: rotate(360deg) } }
+@keyframes ic-subir-sumir { 0% { transform: translateY(2px); opacity: 0 } 40% { opacity: 1 } 100% { transform: translateY(-3px); opacity: 0 } }
+@keyframes ic-cair { 0% { transform: translateY(-4px); opacity: 0 } 30% { opacity: 1 } 80%, 100% { transform: translateY(4px); opacity: 0 } }
+@keyframes ic-piscar { 0%, 100% { opacity: 1; transform: scale(1) } 20% { opacity: 0.2 } 40% { opacity: 1; transform: scale(1.15) } 60% { opacity: 0.4 } }
+@keyframes ic-batida { 0%, 100% { transform: scale(1) } 15% { transform: scale(1.18) } 30% { transform: scale(0.95) } 45% { transform: scale(1.12) } }
+@keyframes ic-pulsar { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.12) } }
+@keyframes ic-acender { 0%, 100% { opacity: 0.25 } 50% { opacity: 1 } }
+@keyframes ic-levantar { 0%, 100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-4px) rotate(-8deg) } }
+@keyframes ic-folhear { 0%, 100% { transform: scaleX(1) } 50% { transform: scaleX(-1) } }
+@keyframes ic-tremer { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-1.5px) } 40%, 80% { transform: translateX(1.5px) } }
+@keyframes ic-voar { 0% { transform: translate(0, 0) rotate(0) } 50% { transform: translate(3px, -3px) rotate(8deg) } 100% { transform: translate(0, 0) rotate(0) } }
+@keyframes ic-ondular { 0%, 100% { transform: skewX(0) } 25% { transform: skewX(6deg) } 75% { transform: skewX(-6deg) } }
+@keyframes ic-imprimir { 0% { transform: translateY(4px); opacity: 0.3 } 60%, 100% { transform: translateY(0); opacity: 1 } }
+@keyframes ic-crescer { 0% { transform: scaleY(0.2) } 60% { transform: scaleY(1.1) } 100% { transform: scaleY(1) } }
+@keyframes ic-voltar { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-40deg) } }
+@keyframes ic-tampa { 0%, 100% { transform: translateY(0) rotate(0) } 40% { transform: translateY(-4px) rotate(-10deg) } }
+@keyframes ic-ida { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(3px) } }
+@keyframes ic-volta { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(-3px) } }
+@keyframes ic-brilhar { 0%, 100% { transform: scale(1) rotate(0) } 50% { transform: scale(1.2) rotate(36deg) } }
+@keyframes ic-moeda-cofre { 0% { transform: translateY(-3px); opacity: 0 } 30% { opacity: 1 } 70% { transform: translateY(3px); opacity: 1 } 100% { transform: translateY(4px); opacity: 0 } }
+
+.ic-etiqueta.animando .corpo { animation-name: ic-balancar; transform-origin: 30% 30%; }
+.ic-talheres.animando .garfo { animation-name: ic-balancar; transform-origin: bottom; }
+.ic-talheres.animando .faca { animation-name: ic-balancar; animation-direction: reverse; transform-origin: bottom; }
+.ic-maca.animando .corpo { animation-name: ic-pulo; }
+.ic-maca.animando .folha { animation-name: ic-balancar; transform-origin: bottom left; }
+.ic-carrinho.animando .corpo { animation-name: ic-andar; }
+.ic-carrinho.animando .roda, .ic-carro.animando .roda, .ic-moto.animando .roda { animation-name: ic-girar; animation-timing-function: linear; }
+.ic-moto.animando .corpo, .ic-carro.animando .corpo { animation-name: ic-andar; }
+.ic-moto.animando .vento, .ic-carro.animando .vento { animation-name: ic-volta; }
+.ic-cafe.animando .vapor { animation-name: ic-subir-sumir; }
+.ic-cafe.animando .vapor.v2 { animation-delay: 0.3s; }
+.ic-casa.animando .fumaca { animation-name: ic-subir-sumir; }
+.ic-casa.animando .janela { animation-name: ic-acender; }
+.ic-chave.animando .corpo { animation-name: ic-voltar; transform-origin: 33% 62%; }
+.ic-raio.animando .corpo { animation-name: ic-piscar; }
+.ic-wifi.animando .onda { animation-name: ic-acender; }
+.ic-wifi.animando .o2 { animation-delay: 0.15s; }
+.ic-wifi.animando .o3 { animation-delay: 0.3s; }
+.ic-onibus.animando .corpo { animation-name: ic-pulo; }
+.ic-onibus.animando .roda { animation-name: ic-girar; animation-timing-function: linear; }
+.ic-bomba.animando .gota { animation-name: ic-cair; }
+.ic-estacionamento.animando .corpo { animation-name: ic-pulsar; }
+.ic-coracao.animando .corpo { animation-name: ic-batida; }
+.ic-pilula.animando .corpo { animation-name: ic-girar; }
+.ic-haltere.animando .corpo { animation-name: ic-levantar; }
+.ic-livro.animando .pagina { animation-name: ic-folhear; transform-origin: left; }
+.ic-joystick.animando .corpo { animation-name: ic-tremer; }
+.ic-joystick.animando .botao { animation-name: ic-acender; }
+.ic-joystick.animando .b2 { animation-delay: 0.2s; }
+.ic-play.animando .triangulo { animation-name: ic-pulsar; }
+.ic-aviao.animando .corpo { animation-name: ic-voar; }
+.ic-sacola.animando .corpo { animation-name: ic-balancar; transform-origin: top; }
+.ic-camiseta.animando .corpo { animation-name: ic-ondular; transform-origin: top; }
+.ic-pata.animando .dedo { animation-name: ic-pulo; }
+.ic-pata.animando .d2 { animation-delay: 0.1s; }
+.ic-pata.animando .d3 { animation-delay: 0.2s; }
+.ic-pata.animando .d4 { animation-delay: 0.3s; }
+.ic-assinatura.animando .corpo { animation-name: ic-girar; }
+.ic-recibo.animando .corpo { animation-name: ic-imprimir; }
+.ic-moedas.animando .moeda { animation-name: ic-cair; }
+.ic-maleta.animando .corpo { animation-name: ic-pulo; }
+.ic-grafico.animando .barra { animation-name: ic-crescer; transform-origin: bottom; }
+.ic-grafico.animando .b2 { animation-delay: 0.1s; }
+.ic-grafico.animando .b3 { animation-delay: 0.2s; }
+.ic-retorno.animando .corpo { animation-name: ic-voltar; }
+.ic-presente.animando .tampa { animation-name: ic-tampa; transform-origin: bottom left; }
+.ic-setas.animando .ida { animation-name: ic-ida; }
+.ic-setas.animando .volta { animation-name: ic-volta; }
+.ic-loja.animando .toldo { animation-name: ic-ondular; transform-origin: top; }
+.ic-cofrinho.animando .moeda { animation-name: ic-moeda-cofre; }
+.ic-estrela.animando .corpo { animation-name: ic-brilhar; }
+
+/* Confete do modo Categorizar. */
+@keyframes gefi-confete {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1 }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--giro)); opacity: 0 }
+}
+.confete { animation: gefi-confete 0.9s ease-out forwards; }
+
+@keyframes gefi-surgir { from { transform: translateY(8px) scale(0.98); opacity: 0 } to { transform: none; opacity: 1 } }
+.surgir { animation: gefi-surgir 0.25s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ic *, .confete, .surgir { animation: none !important; }
+}
+
+/* ==========================================================================
+   Movimento
+   --------------------------------------------------------------------------
+   Uma curva só para quase tudo (saída suave, sem quique), para que as
+   animações pareçam da mesma família. Tudo aqui some com
+   `prefers-reduced-motion` (bloco no fim), e o que depende de JS
+   (Revelar, Contador, transição de página) também checa a preferência.
+   ========================================================================== */
+:root {
+  --gefi-curva: cubic-bezier(0.22, 1, 0.36, 1);
+  --gefi-curva-mola: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Entrada ao montar: sobe, ganha nitidez. `--atraso` escalona listas. */
+@keyframes gefi-entrar {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.entrar { animation: gefi-entrar 0.6s var(--gefi-curva) var(--atraso, 0ms) both; }
+
+@keyframes gefi-saltar {
+  0% { opacity: 0; transform: scale(0.85); }
+  60% { opacity: 1; transform: scale(1.04); }
+  100% { transform: none; }
+}
+.saltar { animation: gefi-saltar 0.5s var(--gefi-curva) var(--atraso, 0ms) both; }
+
+/* Revelar ao rolar (componente <Revelar>): começa escondido e entra quando
+   o elemento cruza a tela. Sem JS, `data-visivel` nunca chega; por isso o
+   estado inicial só vale dentro de `.js-movimento`, ligado no main.tsx. */
+.js-movimento .revelar {
+  opacity: 0;
+  transition:
+    opacity 0.8s var(--gefi-curva),
+    transform 0.8s var(--gefi-curva),
+    filter 0.8s var(--gefi-curva);
+  transition-delay: var(--atraso, 0ms);
+}
+.js-movimento .revelar[data-como="subir"] { transform: translateY(32px); }
+.js-movimento .revelar[data-como="escala"] { transform: translateY(16px) scale(0.95); filter: blur(6px); }
+.js-movimento .revelar[data-como="esquerda"] { transform: translateX(-40px); }
+.js-movimento .revelar[data-como="direita"] { transform: translateX(40px); }
+.js-movimento .revelar[data-visivel] { opacity: 1; transform: none; filter: none; }
+
+/* O Gefi "respira": flutua devagar, com um leve balanço. */
+@keyframes gefi-flutuar {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-10px) rotate(-1.2deg); }
+}
+@keyframes gefi-chegar {
+  0% { opacity: 0; transform: translateY(48px) scale(0.9) rotate(5deg); }
+  60% { opacity: 1; transform: translateY(-6px) scale(1.02) rotate(-1deg); }
+  100% { opacity: 1; transform: none; }
+}
+.flutuar { animation: gefi-flutuar 6s ease-in-out var(--atraso, 0ms) infinite; }
+@keyframes gefi-flutuar-leve { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.flutuar-leve { animation: gefi-flutuar-leve 4.5s ease-in-out var(--atraso, 0ms) infinite; }
+/* Chega com mola e depois fica flutuando. A segunda animação começa quando a
+   primeira termina, e por estar depois na lista ela manda no transform. */
+.mascote-vivo {
+  transform-origin: 50% 90%;
+  animation:
+    gefi-chegar 0.9s var(--gefi-curva) var(--atraso, 0ms) both,
+    gefi-flutuar 6s ease-in-out calc(var(--atraso, 0ms) + 0.9s) infinite;
+}
+
+/* Cartões soltos da vitrine: derivam em ritmos diferentes. */
+@keyframes gefi-boiar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.boiar { animation: gefi-boiar 5.5s ease-in-out var(--atraso, 0ms) infinite; }
+
+/* Manchas de luz atrás do conteúdo: movimento lento, quase imperceptível. */
+@keyframes gefi-derivar {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(28px, -18px) scale(1.08); }
+  66% { transform: translate(-22px, 14px) scale(0.95); }
+}
+.derivar { animation: gefi-derivar 18s ease-in-out var(--atraso, 0ms) infinite; }
+
+/* O traço sob "Construa o seu amanhã." é desenhado, não aparece pronto. */
+@keyframes gefi-desenhar { to { stroke-dashoffset: 0; } }
+.desenhar path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: gefi-desenhar 1.1s var(--gefi-curva) var(--atraso, 600ms) forwards;
+}
+
+/* Reflexo que atravessa o botão principal ao passar o mouse. */
+.brilho { position: relative; overflow: hidden; isolation: isolate; }
+.brilho::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.8s var(--gefi-curva);
+}
+.brilho:hover::after { transform: translateX(120%); }
+
+/* Cartão que levanta ao passar o mouse. */
+.levantar {
+  transition:
+    transform 0.35s var(--gefi-curva),
+    box-shadow 0.35s var(--gefi-curva),
+    border-color 0.2s;
+}
+.levantar:hover { transform: translateY(-4px); box-shadow: var(--gefi-sombra-alta); }
+
+/* Gráficos: barras crescem da base, linhas são varridas da esquerda. */
+@keyframes gefi-crescer { from { transform: scaleY(0); } }
+.barra-crescer {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: gefi-crescer 0.8s var(--gefi-curva) var(--atraso, 0ms) backwards;
+}
+@keyframes gefi-varrer { from { clip-path: inset(-10% 100% -10% -2%); } to { clip-path: inset(-10% -2% -10% -2%); } }
+.varrer { animation: gefi-varrer 1.3s var(--gefi-curva) 0.15s backwards; }
+
+/* Painel lateral que entra pela direita (conversa com o Gefi). */
+@keyframes gefi-da-direita { from { transform: translateX(100%); opacity: 0.6; } }
+.da-direita { animation: gefi-da-direita 0.45s var(--gefi-curva) both; }
+@keyframes gefi-aparecer { from { opacity: 0; } }
+.aparecer { animation: gefi-aparecer 0.3s ease-out both; }
+
+/* Menus suspensos (sino, reações): caem do gatilho. */
+@keyframes gefi-cair {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+}
+.cair { transform-origin: top right; animation: gefi-cair 0.22s var(--gefi-curva) both; }
+
+/* Diálogos nativos: entram e SAEM animados. `@starting-style` dá o ponto de
+   partida da entrada; `allow-discrete` segura o `display`/`overlay` até a
+   saída terminar. Navegador sem suporte só abre e fecha seco. */
+dialog {
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+  transition:
+    opacity 0.25s var(--gefi-curva),
+    transform 0.3s var(--gefi-curva),
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+dialog[open] { opacity: 1; transform: none; }
+@starting-style {
+  dialog[open] { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+dialog::backdrop {
+  opacity: 0;
+  backdrop-filter: blur(0);
+  transition:
+    opacity 0.3s ease,
+    backdrop-filter 0.3s ease,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+dialog[open]::backdrop { opacity: 1; backdrop-filter: blur(3px); }
+@starting-style {
+  dialog[open]::backdrop { opacity: 0; backdrop-filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrar, .saltar, .flutuar, .flutuar-leve, .mascote-vivo, .boiar, .derivar,
+  .barra-crescer, .varrer, .da-direita, .aparecer, .cair {
+    animation: none !important;
+  }
+  .desenhar path { animation: none !important; stroke-dashoffset: 0; }
+  .js-movimento .revelar { opacity: 1; transform: none; filter: none; transition: none; }
+  .levantar:hover { transform: none; }
+  .brilho::after { display: none; }
+  dialog, dialog::backdrop { transition: none; }
+}
